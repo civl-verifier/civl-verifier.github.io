@@ -94,7 +94,8 @@ refines AbstractAtomicIncr;
   call Incr(val);
 }
 right action {:layer 2} AbstractAtomicIncr(val: int)
-{ assert 0 <= val; x := x + val; }
+asserts 0 <= val;
+{ x := x + val; }
 
 yield procedure {:layer 1} _Read() returns (v: int)
 refines AbstractAtomicRead;

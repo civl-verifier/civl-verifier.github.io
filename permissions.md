@@ -81,12 +81,13 @@ var {:layer 0,1} barrierCounter: int;
 var {:layer 0,1} {:linear} mutatorsInBarrier: UnitMap (One Perm);
 
 atomic action {:layer 1} AtomicEnterBarrier({:linear_in} tid: Tid) returns ({:linear} tid': Tid)
+asserts IsMutator(tid->i);
+asserts Map_Contains(tid->ps, One(Left(tid->i)));
 {
   var p: One Perm;
   var i: int;
 
   i := tid->i;
-  assert IsMutator(i);
   tid' := tid;
   p := One(Left(i));
   call One_Get(tid'->ps, p);
@@ -95,13 +96,13 @@ atomic action {:layer 1} AtomicEnterBarrier({:linear_in} tid: Tid) returns ({:li
 }
 
 atomic action {:layer 1} AtomicWaitForBarrierRelease({:linear_in} tid: Tid) returns ({:linear} tid': Tid)
+asserts IsMutator(tid->i);
+asserts Map_Contains(mutatorsInBarrier, One(Left(tid->i)));
 {
   var p: One Perm;
   var i: int;
 
   i := tid->i;
-  assert Map_Contains(tid->ps, One(Right(i)));
-  assert Map_Contains(mutatorsInBarrier, One(Left(i)));
   assume !barrierOn;
   p := One(Left(i));
   call One_Get(mutatorsInBarrier, p);

@@ -43,39 +43,43 @@ in which case the default mover type `atomic` is assigned to the action.
 ```boogie
 atomic action {:layer 2,5} FOO (i: int) returns (j: int)
 modifies x; // optional
+asserts x > 0;
 {
-  assert x > 0;
   j := x;
   x := x + i;
-  assert x >= j;
 }
 ```
 
 Atomic action `FOO` is *available* from layer `2` up to layer `5` (*introduced*
-at layer `2` and *disappearing* at layer `5`). The gate of `FOO` is `x > 0`, and the
+at layer `2` and *disappearing* at layer `5`).
+The gate of `FOO` is `x > 0`, and the
 transition relation states that output parameter `j` returns the current value
 of global variable `x`, and the value of input parameter `i` is added to `x`.
+If there are no ```asserts``` clauses, the gate is ```true```.
 The layer range `{:layer n}` on an action is identical to `{:layer n,n}`.
 
 The body of an atomic action must not have loops.
 Actions may call other actions as long as the call graph is acyclic
 and for each call the caller's layer range is contained in the callee's layer range.
 
-An atomic action may fail if it executes an assert statement whose condition does not hold.
-Optionally, an atomic action may be annotated with one or more ```asserts``` clause,
-which allows the user to safely lift all failure conditions to the beginning of the action.
-
 ```boogie
-atomic action {:layer 2,5} FOO (i: int) returns (j: int)
-asserts x > 0;
+atomic action {:layer 2,5} BAR (i: int) returns (j: int)
 asserts i >= 0;
 {
-  assert x > 0;
   j := x;
   x := x + i;
   assert x >= j;
 }
 ```
+
+The gate of an atomic action is specified using one or more ```asserts``` clauses.
+The atomic action `BAR` has two clauses, one constraining the global variable `x`
+and the other constraining the input `i`.
+A call to `BAR` fails if either of these conditions does not hold at the call.
+The body of an atomic action must not fail if executed from a state satisfying its gate.
+This expectation is checked by Civl.
+Thus, ```asserts``` clauses allow the user to safely lift all failure conditions to the beginning of the action.
+
 
 ## Yield Invariants
 
@@ -154,7 +158,7 @@ invariant {:yields} {:layer 3} true;
 ```
 
 The loop above is yielding at layer 3 and below but non-yielding at layers above 3 and up to N.
-The layer 3 is the boundary layer for the loop.
+Layer 3 is the boundary layer for the loop.
 If ```{:yields}``` is omitted, the loop is expected to be non-yielding for all layers up to N.
 If the layer annotation on a yielding loop is omitted, its boundary layer takes the default value N.
 
@@ -185,7 +189,7 @@ pure action Add(a: int, b: int) returns (c: int)
 { c := a + b; }
 ```
 
-A pure action serve two purposes.
+A pure action serves two purposes.
 First, a pure action can factor out computation that may be reused
 via calls from other actions.
 The layer independent nature of pure actions increases this reusability.
@@ -222,4 +226,4 @@ from a yield procedure to introduce new variables at that layer.
 Additionally, these procedures support the injection of lemmas and proof hints.
 In particular, this is a useful alternative to global quantified axioms.
 For example, the pure procedure `Lemma_add_to_set` states the fact about set cardinality,
-that adding an element to a set increases the sets cardinality by one.
+that adding an element to a set increases the set's cardinality by one.
